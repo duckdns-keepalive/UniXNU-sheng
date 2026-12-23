@@ -38,8 +38,18 @@ DEVICE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 # default platform seed when the workflow secret is unset.
 export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-2f49bce2}"
 if [ -f "$DEVICE/drivers/ShengUfs/RootLayout.h" ]; then
-  sed -i 's/static const char wanted\[\] = "userdata";/static const char wanted[] = "unixnu";/' "$DEVICE/drivers/ShengUfs/RootLayout.h"
-  grep -q 'static const char wanted\[\] = "unixnu";' "$DEVICE/drivers/ShengUfs/RootLayout.h" || { echo "error: ShengUfs root partition patch failed" >&2; exit 1; }
+  python3 - "$DEVICE/drivers/ShengUfs/RootLayout.h" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+old = 'static const char wanted[] = "userdata";'
+new = 'static const char wanted[] = "unixnu";'
+if old in text:
+    path.write_text(text.replace(old, new, 1))
+elif new not in text:
+    sys.exit('RootLayout.h: wanted[] definition not found')
+PY
+  grep -q 'static const char wanted\[\] = "unixnu";' "$DEVICE/drivers/ShengUfs/RootLayout.h"
 fi
 OS_RAW=""
 UNIXNU_ARG="${UNIXNU_ROOT:-}"
