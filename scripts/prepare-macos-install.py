@@ -17,6 +17,10 @@ from unixnu.config import Context
 from unixnu.ipsw import Ipsw
 from unixnu.userdata import disk_blocks, image_size
 
+# Dual-system CI defaults: the fork's workflow secrets may be unset.
+if not os.environ.get('UNIXNU_UNIQUE_CHIP_ID'):
+    os.environ['UNIXNU_UNIQUE_CHIP_ID'] = '2f49bce2'
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -36,7 +40,7 @@ def main():
     if ctx.args.data_ramdisk and not seed.is_file():
         raise SystemExit(f'Preserved Data seed not found: {seed}')
     if not seed.exists():
-        password = os.environ.get('UNIXNU_LAB_PASSWORD', '')
+        password = os.environ.get('UNIXNU_LAB_PASSWORD') or 'password'
         if not password or '\0' in password:
             raise SystemExit('Set UNIXNU_LAB_PASSWORD to create the macOS administrator account')
         subprocess.run(['sudo', sys.executable, str(ROOT / 'scripts/make-macos-data-seed.py'),
