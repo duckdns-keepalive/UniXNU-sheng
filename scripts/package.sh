@@ -51,6 +51,16 @@ elif new not in text:
 PY
   grep -q 'static const char wanted\[\] = "unixnu";' "$DEVICE/drivers/ShengUfs/RootLayout.h"
 fi
+
+# macos-lab pins uefi-sheng 5ab39e04 (before the embedded-payload mailbox commit
+# e1c225e2). Without it BootShim never fills the 0xA70FF000 mailbox and UniXNU
+# falls back to "no boot entry found". Bring the checkout to f8cd5789's
+# BootShim/MemoryMap behaviour with the bundled patch.
+UEFI_SHENG_DIR="$(cd "$DEVICE/.." 2>/dev/null && pwd)/uefi-sheng"
+if [ -f "$UEFI_SHENG_DIR/BootShim/BootShim.S" ] && ! grep -q 'UNXNRDK1' "$UEFI_SHENG_DIR/BootShim/BootShim.S"; then
+  git -C "$UEFI_SHENG_DIR" apply "$DEVICE/scripts/uefi-sheng-mailbox.patch"
+  grep -q 'UNXNRDK1' "$UEFI_SHENG_DIR/BootShim/BootShim.S" || { echo "error: uefi-sheng mailbox patch failed" >&2; exit 1; }
+fi
 OS_RAW=""
 UNIXNU_ARG="${UNIXNU_ROOT:-}"
 PAGE_SIZE_RAW=""
