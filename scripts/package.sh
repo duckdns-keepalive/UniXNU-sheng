@@ -33,6 +33,14 @@ EOF
 }
 
 DEVICE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+
+# Dual-system (unixnu GPT partition): aim ShengUfs's root lookup at unixnu, and keep a
+# default platform seed when the workflow secret is unset.
+export UNIXNU_UNIQUE_CHIP_ID="${UNIXNU_UNIQUE_CHIP_ID:-2f49bce2}"
+if [ -f "$DEVICE/drivers/ShengUfs/RootLayout.h" ]; then
+  sed -i 's/static const char wanted\[\] = "userdata";/static const char wanted[] = "unixnu";/' "$DEVICE/drivers/ShengUfs/RootLayout.h"
+  grep -q 'static const char wanted\[\] = "unixnu";' "$DEVICE/drivers/ShengUfs/RootLayout.h" || { echo "error: ShengUfs root partition patch failed" >&2; exit 1; }
+fi
 OS_RAW=""
 UNIXNU_ARG="${UNIXNU_ROOT:-}"
 PAGE_SIZE_RAW=""
