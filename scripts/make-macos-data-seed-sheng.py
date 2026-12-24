@@ -48,12 +48,36 @@ import sys
 import tempfile
 import uuid
 
-from macos_account import add_account_arguments, read_account
+import tomllib
 
-_CORE = Path(os.environ.get('UNIXNU_ROOT') or '').resolve()
-ROOT = _CORE if (_CORE / 'scripts').is_dir() else Path(__file__).resolve().parents[1]
+
+def _resolve_core_root():
+    """Find the core UniXNU checkout when this script runs from the device repo (sudo drops env)."""
+    here = Path(__file__).resolve()
+    device = here.parents[1]
+    candidates = []
+    env = os.environ.get('UNIXNU_ROOT')
+    if env:
+        candidates.append(Path(env).resolve())
+    try:
+        cfg = tomllib.loads((device / 'board.toml').read_text())
+        rel = cfg.get('package', {}).get('unixnu')
+        if rel:
+            candidates.append((device / rel).resolve())
+    except Exception:
+        pass
+    candidates.append(here.parents[2] / 'UniXNU')
+    candidates.append(device)
+    for base in candidates:
+        if (base / 'scripts' / 'macos_account.py').is_file():
+            return base
+    raise SystemExit('cannot locate core UniXNU checkout (scripts/macos_account.py not found)')
+
+
+ROOT = _resolve_core_root()
 sys.path.insert(0, str(ROOT / 'drivers/DarwinBoot/Test'))
 sys.path.insert(0, str(ROOT / 'scripts'))
+from macos_account import add_account_arguments, read_account  # noqa: E402
 import packed_ramdisk  # noqa: E402
 
 TEMPLATE = 'System/Library/Templates/Data'
